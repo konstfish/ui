@@ -2,6 +2,7 @@ package ui
 
 import (
 	"bytes"
+	"io"
 	"text/template"
 )
 
@@ -85,9 +86,16 @@ var pageTemplate = template.Must(TemplateElement.New("page").Parse(`
 {{template "element" .Body}}
 </html>`))
 
+// WriteTo writes the rendered page HTML to w, implementing io.WriterTo.
+func (p *Page) WriteTo(w io.Writer) (int64, error) {
+	cw := &countWriter{w: w}
+	err := pageTemplate.Execute(cw, p)
+	return cw.n, err
+}
+
 func (p *Page) Render() (string, error) {
 	var buf bytes.Buffer
-	err := pageTemplate.Execute(&buf, p)
+	_, err := p.WriteTo(&buf)
 	if err != nil {
 		return "", err
 	}

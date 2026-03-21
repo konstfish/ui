@@ -43,7 +43,7 @@ func (s *Server) RegisterComponent(name string, functionString string, fn interf
 	s.componentOrder = append(s.componentOrder, name)
 }
 
-func (s *Server) generateHTML() string {
+func (s *Server) generatePage() *ui.Page {
 	page := ui.NewPage().
 		SetTitle("konstfish/ui Gallery").
 		AddScript("https://unpkg.com/htmx.org@2.0.4").
@@ -79,13 +79,7 @@ func (s *Server) generateHTML() string {
 
 	page.Body.AddChild(kf.FooterSimple(":)"))
 
-	html, err := page.Render()
-	if err != nil {
-		log.Fatal(err)
-		return "whoops"
-	}
-
-	return html
+	return page
 }
 
 func (s *Server) handleComponent(info ComponentInfo) http.HandlerFunc {
@@ -99,13 +93,10 @@ func (s *Server) handleComponent(info ComponentInfo) http.HandlerFunc {
 
 		results := fn.Call(args)
 
-		out, err := results[0].Interface().(*ui.Element).Render()
-		if err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
-			return
+		el := results[0].Interface().(*ui.Element)
+		if _, err := el.WriteTo(w); err != nil {
+			log.Printf("error writing component: %v", err)
 		}
-
-		fmt.Fprintf(w, out)
 	}
 }
 
@@ -124,7 +115,9 @@ func (s *Server) Start() error {
 	http.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/" {
 			w.Header().Set("Content-Type", "text/html")
-			fmt.Fprint(w, s.generateHTML())
+			if _, err := s.generatePage().WriteTo(w); err != nil {
+				log.Printf("error writing page: %v", err)
+			}
 			return
 		}
 		http.NotFound(w, r)
