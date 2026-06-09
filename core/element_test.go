@@ -38,6 +38,22 @@ func TestContentInTag(t *testing.T) {
 	}
 }
 
+func TestAddClasses(t *testing.T) {
+	el := ui.NewElement("div").
+		AddClass("a").
+		AddClasses("b", "c")
+
+	result, err := el.Render()
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
+	expected := `<div class="a b c"></div>`
+	if result != expected {
+		t.Errorf("expected %q, got %q", expected, result)
+	}
+}
+
 func TestIdChange(t *testing.T) {
 	el := ui.NewElement("div").
 		SetId("test")
